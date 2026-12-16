@@ -1,0 +1,67 @@
+// New models to add to apps/api/prisma/schema.prisma. Nothing existing changes:
+// the real duel is still a `Duel` row made by duel.ts createDuel/acceptDuel once both players claim.
+
+/// A duel the bot set up from an X mention. Picks are locked here; the Duel row comes later.
+model XDuel {
+  id            String    @id @default(cuid())
+  code          String    @unique           // krexa.xyz/d/<code>
+  mentionId     String    @unique           // the tweet that asked for it (idempotency)
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime                    // unclaimed after 24h → expired
+  status        String    @default("pending") // pending | claimed_one | started | expired | declined
+
+  challengerX   String                      // X user id
+  challenger    String                      // handle at the time
+  challengerSym String
+  challengerLong Boolean
+  challengerWhy Json                        // { pickReason, sideReason, posts, bullishPct, lost? }
+  challengerDid String?                     // set when they sign in with X and claim
+
+  opponentX     String
+  opponent      String
+  opponentSym   String
+  opponentLong  Boolean
+  opponentWhy   Json
+  opponentDid   String?
+
+  leverage      Int       @default(1000)
+  seconds       Int       @default(60)
+  evidence      Json                        // top post ids per player, shown on the claim page
+  snapshotHash  String                      // sha256 of the inputs, for audits
+  duelCode      String?   @unique           // the real Duel once both claimed
+
+  @@index([challengerX, createdAt])
+  @@index([opponentX, status])
+}
+
+/// One Daily Drop entry: a finished duel whose result was posted on X.
+model DropEntry {
+  id           String   @id @default(cuid())
+  day          String                     // "2026-12-16" (UTC)
+  xUserId      String
+  handle       String
+  duelCode     String
+  resultPostId String   @unique
+  createdAt    DateTime @default(now())
+
+  @@unique([day, xUserId])                // one entry per account per day
+}
+
+/// The published draw, so anyone can check it.
+model DropDraw {
+  day         String   @id
+  listHash    String                       // published before the seed exists
+  drandRound  Int
+  randomness  String
+  proof       String
+  winnerX     String
+  winnerIndex Int
+  entries     Int
+  paidAt      DateTime?                    // $100 BingX credit sent (manual or BingX API)
+}
+
+/// People who replied "stop": never challenged again.
+model XDuelOptOut {
+  xUserId   String   @id
+  createdAt DateTime @default(now())
+}

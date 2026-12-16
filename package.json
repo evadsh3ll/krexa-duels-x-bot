@@ -1,0 +1,7 @@
+{
+  "name": "krexa-duels-x-bot",
+  "private": true,
+  "type": "module",
+  "description": "Design + reference implementation of the Duels X bot: tag a friend, read both timelines, pick a different coin and a side for each.",
+  "scripts": { "test": "node --test test/*.test.ts" }
+}
